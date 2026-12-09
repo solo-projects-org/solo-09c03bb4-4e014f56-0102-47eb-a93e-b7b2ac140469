@@ -1,0 +1,45 @@
+/home/node/.local/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+==============================================================================
+分片 GAE vs CPU PyTorch float64 整回合参考  (γ=0.9, λ=0.8, tol=1e-09)
+torch: 2.15.0+cpu | threads: 4 | dtype check: torch.float64
+transport: in-process FastAPI TestClient
+------------------------------------------------------------------------------
+场景: arm-grasp-natural — 机械臂抓取 · 自然终止样例（成功）
+  [shuffled+gap-filled, original data]
+    end={'kind': 'natural'}  bootstrap=0.0
+    advantage max|Δ| = 0.000e+00 (worst step t=0, n=12) -> PASS <= 1e-9
+    td_error  max|Δ| = 0.000e+00
+    片 [0, 4]: 收片读 4 步 / 查片读 12 步
+    片 [4, 8]: 收片读 4 步 / 查片读 8 步
+    片 [8, 12]: 收片读 4 步 / 查片读 4 步
+  [terminal fragment corrected by original range]
+    end={'kind': 'natural'}  bootstrap=0.0
+    advantage max|Δ| = 0.000e+00 (worst step t=0, n=12) -> PASS <= 1e-9
+    td_error  max|Δ| = 0.000e+00
+    更正末段后前段 A0: 0.341040409441 -> 0.347779440677 (cascade=True)
+    片 [0, 4]: 收片读 4 步 / 查片读 12 步
+    片 [4, 8]: 收片读 4 步 / 查片读 8 步
+    片 [8, 12]: 收片读 4 步 / 查片读 4 步
+  => 场景结论: PASS (overall max|Δ|=0.000e+00)
+------------------------------------------------------------------------------
+场景: arm-grasp-truncated — 机械臂抓取 · 时限截断样例
+  [shuffled+gap-filled, original data]
+    end={'kind': 'truncated', 'tail_value': 0.42}  bootstrap=0.42
+    advantage max|Δ| = 0.000e+00 (worst step t=0, n=10) -> PASS <= 1e-9
+    td_error  max|Δ| = 0.000e+00
+    片 [0, 3]: 收片读 3 步 / 查片读 10 步
+    片 [3, 7]: 收片读 4 步 / 查片读 7 步
+    片 [7, 10]: 收片读 3 步 / 查片读 3 步
+  [terminal fragment corrected by original range]
+    end={'kind': 'truncated', 'tail_value': 0.6}  bootstrap=0.6
+    advantage max|Δ| = 0.000e+00 (worst step t=0, n=10) -> PASS <= 1e-9
+    td_error  max|Δ| = 0.000e+00
+    更正末段后前段 A0: 0.199567484590 -> 0.210591208526 (cascade=True)
+    片 [0, 3]: 收片读 3 步 / 查片读 10 步
+    片 [3, 7]: 收片读 4 步 / 查片读 7 步
+    片 [7, 10]: 收片读 3 步 / 查片读 3 步
+  => 场景结论: PASS (overall max|Δ|=0.000e+00)
+==============================================================================
+总体结论: 全部通过 ✅  分片与 PyTorch float64 参考逐步差 ≤ 1e-9
+结果已写入 /workspace/reports/verify_testclient.json

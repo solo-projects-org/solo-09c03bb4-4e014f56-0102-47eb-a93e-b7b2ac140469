@@ -1,0 +1,29 @@
+# Verification image: same service deps + CPU PyTorch float64 reference.
+# Used by the `verify` Compose profile:
+#   docker compose --profile verify build verify
+#   docker compose --profile verify run --rm verify
+FROM python:3.11-slim-bookworm
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /srv
+
+COPY requirements.txt requirements-verify.txt ./
+# Web stack from PyPI; the pinned torch +cpu wheel from the PyTorch CPU index
+# (extra-index keeps torch's ordinary dependencies resolvable from PyPI).
+RUN pip install --no-cache-dir -r requirements.txt \
+    && pip install --no-cache-dir -r requirements-verify.txt \
+       --extra-index-url https://download.pytorch.org/whl/cpu
+
+COPY app ./app
+COPY scripts ./scripts
+COPY examples ./examples
+COPY tests ./tests
+
+# Default invocation compares sharded results against the torch reference over
+# the Compose network (service name `web`).
+ENTRYPOINT ["python", "scripts/verify_gae_torch.py"]
+CMD ["--base-url", "http://web:8000", "--json-out", "reports/verify_docker.json"]

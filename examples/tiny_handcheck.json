@@ -1,0 +1,31 @@
+{
+  "episode_id": "tiny-natural",
+  "fragments": [
+    {
+      "start_step": 0,
+      "steps": [
+        {
+          "reward": 1.0,
+          "value": 0.5
+        },
+        {
+          "reward": 0.0,
+          "value": 0.5
+        },
+        {
+          "reward": 0.0,
+          "value": 0.5
+        }
+      ],
+      "end": {
+        "kind": "natural"
+      }
+    }
+  ],
+  "expected_advantages_float64": [
+    0.6548,
+    -0.41,
+    -0.5
+  ],
+  "note": "γ=0.9 λ=0.8 手算：A2=-0.5；A1=-0.05+0.72*(-0.5)=-0.41；A0=0.95+0.72*(-0.41)=0.6548"
+}

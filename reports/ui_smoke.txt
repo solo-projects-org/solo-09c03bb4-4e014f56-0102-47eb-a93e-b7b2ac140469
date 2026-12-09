@@ -1,0 +1,26 @@
+health badge: 服务正常 · γ=0.9 λ=0.8
+episode items: 7
+selected episode: arm-grasp-natural
+fragment items: 3
+detail title: 片段 [0, 4) · 全局起始步 0
+count cards: 4 / 12
+step table rows: 4
+stat submit: 20
+detail title after [0]: 片段 [0, 4) · 全局起始步 0
+first advantage cell: 0.347779441
+form mode badge: 更正 [0, 4)
+start readonly: true
+steps textarea lines: 4
+flash after correction submit: 更正已接受（revision v2）：范围 0–4，相关片段已按新数据重算
+form error hidden: true
+gap box visible after load: true
+gap note: 缺口片段 [3, 6)（3 步）尚未回传；当前头段查询为待算。点击下方按钮模拟该工作进程补片。
+gap box hidden after patch: true
+detail title after patch: 片段 [0, 3) · 全局起始步 0
+table rows after patch: 3
+episodes after load-both: 7
+flash load-both: 样例已载入：机械臂抓取 · 自然终止样例（成功）（3 片）；机械臂抓取 · 时限截断样例（3 片）
+demo-correct disabled: false
+flash after demo correction: 已更正末段：末段 [8,12) 原范围更正：成功奖励 r_11 1.00 -> 1.25（自然终止 bootstrap 仍为 0）；前段查询已按新数据重算
+js errors: 0
+JS_ERRORS=[]

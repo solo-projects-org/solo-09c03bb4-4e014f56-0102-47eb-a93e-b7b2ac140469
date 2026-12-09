@@ -1,0 +1,298 @@
+{
+  "episode_id": "arm-grasp-truncated",
+  "title": "机械臂抓取 · 时限截断样例",
+  "summary": "T=10 步，仿真到达时限仍未完成抓取，按截断处理；bootstrap 取末段上报的末观测价值 tail_value=0.42。三片按 [3,7)→[7,10)→[0,3) 乱序回传，并演示末段 tail_value 更正后前段重算。",
+  "gamma": 0.9,
+  "lambda": 0.8,
+  "canonical_steps": [
+    {
+      "index": 0,
+      "reward": 0.0225,
+      "value": 0.123255
+    },
+    {
+      "index": 1,
+      "reward": 0.027,
+      "value": 0.182369
+    },
+    {
+      "index": 2,
+      "reward": 0.0325,
+      "value": 0.234991
+    },
+    {
+      "index": 3,
+      "reward": 0.0385,
+      "value": 0.313011
+    },
+    {
+      "index": 4,
+      "reward": 0.0445,
+      "value": 0.37035
+    },
+    {
+      "index": 5,
+      "reward": 0.05,
+      "value": 0.425509
+    },
+    {
+      "index": 6,
+      "reward": 0.055,
+      "value": 0.487674
+    },
+    {
+      "index": 7,
+      "reward": 0.0595,
+      "value": 0.539893
+    },
+    {
+      "index": 8,
+      "reward": 0.08,
+      "value": 0.575124
+    },
+    {
+      "index": 9,
+      "reward": 0.04,
+      "value": 0.617399
+    }
+  ],
+  "end": {
+    "kind": "truncated",
+    "tail_value": 0.42
+  },
+  "fragment_partition": [
+    {
+      "start_step": 0,
+      "end_step": 3,
+      "label": "approach-1",
+      "payload": {
+        "start_step": 0,
+        "steps": [
+          {
+            "reward": 0.0225,
+            "value": 0.123255
+          },
+          {
+            "reward": 0.027,
+            "value": 0.182369
+          },
+          {
+            "reward": 0.0325,
+            "value": 0.234991
+          }
+        ],
+        "end": null
+      }
+    },
+    {
+      "start_step": 3,
+      "end_step": 7,
+      "label": "approach-2",
+      "payload": {
+        "start_step": 3,
+        "steps": [
+          {
+            "reward": 0.0385,
+            "value": 0.313011
+          },
+          {
+            "reward": 0.0445,
+            "value": 0.37035
+          },
+          {
+            "reward": 0.05,
+            "value": 0.425509
+          },
+          {
+            "reward": 0.055,
+            "value": 0.487674
+          }
+        ],
+        "end": null
+      }
+    },
+    {
+      "start_step": 7,
+      "end_step": 10,
+      "label": "time-limit-tail",
+      "payload": {
+        "start_step": 7,
+        "steps": [
+          {
+            "reward": 0.0595,
+            "value": 0.539893
+          },
+          {
+            "reward": 0.08,
+            "value": 0.575124
+          },
+          {
+            "reward": 0.04,
+            "value": 0.617399
+          }
+        ],
+        "end": {
+          "kind": "truncated",
+          "tail_value": 0.42
+        }
+      }
+    }
+  ],
+  "arrival_order": [
+    1,
+    2,
+    0
+  ],
+  "arrival_payloads": [
+    {
+      "start_step": 3,
+      "steps": [
+        {
+          "reward": 0.0385,
+          "value": 0.313011
+        },
+        {
+          "reward": 0.0445,
+          "value": 0.37035
+        },
+        {
+          "reward": 0.05,
+          "value": 0.425509
+        },
+        {
+          "reward": 0.055,
+          "value": 0.487674
+        }
+      ],
+      "end": null
+    },
+    {
+      "start_step": 7,
+      "steps": [
+        {
+          "reward": 0.0595,
+          "value": 0.539893
+        },
+        {
+          "reward": 0.08,
+          "value": 0.575124
+        },
+        {
+          "reward": 0.04,
+          "value": 0.617399
+        }
+      ],
+      "end": {
+        "kind": "truncated",
+        "tail_value": 0.42
+      }
+    },
+    {
+      "start_step": 0,
+      "steps": [
+        {
+          "reward": 0.0225,
+          "value": 0.123255
+        },
+        {
+          "reward": 0.027,
+          "value": 0.182369
+        },
+        {
+          "reward": 0.0325,
+          "value": 0.234991
+        }
+      ],
+      "end": null
+    }
+  ],
+  "gap_stage_payloads": [
+    {
+      "start_step": 3,
+      "steps": [
+        {
+          "reward": 0.0385,
+          "value": 0.313011
+        },
+        {
+          "reward": 0.0445,
+          "value": 0.37035
+        },
+        {
+          "reward": 0.05,
+          "value": 0.425509
+        },
+        {
+          "reward": 0.055,
+          "value": 0.487674
+        }
+      ],
+      "end": null
+    },
+    {
+      "start_step": 7,
+      "steps": [
+        {
+          "reward": 0.0595,
+          "value": 0.539893
+        },
+        {
+          "reward": 0.08,
+          "value": 0.575124
+        },
+        {
+          "reward": 0.04,
+          "value": 0.617399
+        }
+      ],
+      "end": {
+        "kind": "truncated",
+        "tail_value": 0.42
+      }
+    },
+    {
+      "start_step": 0,
+      "steps": [
+        {
+          "reward": 0.0225,
+          "value": 0.123255
+        },
+        {
+          "reward": 0.027,
+          "value": 0.182369
+        },
+        {
+          "reward": 0.0325,
+          "value": 0.234991
+        }
+      ],
+      "end": null
+    }
+  ],
+  "missing_fragment": null,
+  "scripted_correction": {
+    "fragment_index": 2,
+    "payload": {
+      "start_step": 7,
+      "steps": [
+        {
+          "reward": 0.0595,
+          "value": 0.539893
+        },
+        {
+          "reward": 0.08,
+          "value": 0.575124
+        },
+        {
+          "reward": 0.09,
+          "value": 0.617399
+        }
+      ],
+      "end": {
+        "kind": "truncated",
+        "tail_value": 0.6
+      }
+    },
+    "change": "末段 [7,10) 按原范围更正：截断末观测价值 tail_value 0.42 -> 0.60，r_9 0.04 -> 0.09"
+  }
+}

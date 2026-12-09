@@ -1,0 +1,330 @@
+{
+  "episode_id": "arm-grasp-natural",
+  "title": "机械臂抓取 · 自然终止样例（成功）",
+  "summary": "T=12 步，末步抓取成功后环境自然结束；末观测价值按规则取 0。三片按 [8,12)→[0,4)→[4,8) 乱序回传，含 [4,8) 缺口补片与末段更正。",
+  "gamma": 0.9,
+  "lambda": 0.8,
+  "canonical_steps": [
+    {
+      "index": 0,
+      "reward": 0.033,
+      "value": 0.279265
+    },
+    {
+      "index": 1,
+      "reward": 0.0372,
+      "value": 0.365754
+    },
+    {
+      "index": 2,
+      "reward": 0.0432,
+      "value": 0.480457
+    },
+    {
+      "index": 3,
+      "reward": 0.0504,
+      "value": 0.625407
+    },
+    {
+      "index": 4,
+      "reward": 0.0582,
+      "value": 0.770194
+    },
+    {
+      "index": 5,
+      "reward": 0.066,
+      "value": 0.930809
+    },
+    {
+      "index": 6,
+      "reward": 0.0732,
+      "value": 1.063214
+    },
+    {
+      "index": 7,
+      "reward": 0.0792,
+      "value": 1.188035
+    },
+    {
+      "index": 8,
+      "reward": 0.15,
+      "value": 1.284388
+    },
+    {
+      "index": 9,
+      "reward": 0.2,
+      "value": 1.356272
+    },
+    {
+      "index": 10,
+      "reward": 0.3,
+      "value": 1.391073
+    },
+    {
+      "index": 11,
+      "reward": 1.0,
+      "value": 1.401696
+    }
+  ],
+  "end": {
+    "kind": "natural"
+  },
+  "fragment_partition": [
+    {
+      "start_step": 0,
+      "end_step": 4,
+      "label": "approach-a",
+      "payload": {
+        "start_step": 0,
+        "steps": [
+          {
+            "reward": 0.033,
+            "value": 0.279265
+          },
+          {
+            "reward": 0.0372,
+            "value": 0.365754
+          },
+          {
+            "reward": 0.0432,
+            "value": 0.480457
+          },
+          {
+            "reward": 0.0504,
+            "value": 0.625407
+          }
+        ],
+        "end": null
+      }
+    },
+    {
+      "start_step": 4,
+      "end_step": 8,
+      "label": "approach-b",
+      "payload": {
+        "start_step": 4,
+        "steps": [
+          {
+            "reward": 0.0582,
+            "value": 0.770194
+          },
+          {
+            "reward": 0.066,
+            "value": 0.930809
+          },
+          {
+            "reward": 0.0732,
+            "value": 1.063214
+          },
+          {
+            "reward": 0.0792,
+            "value": 1.188035
+          }
+        ],
+        "end": null
+      }
+    },
+    {
+      "start_step": 8,
+      "end_step": 12,
+      "label": "grasp-success-tail",
+      "payload": {
+        "start_step": 8,
+        "steps": [
+          {
+            "reward": 0.15,
+            "value": 1.284388
+          },
+          {
+            "reward": 0.2,
+            "value": 1.356272
+          },
+          {
+            "reward": 0.3,
+            "value": 1.391073
+          },
+          {
+            "reward": 1.0,
+            "value": 1.401696
+          }
+        ],
+        "end": {
+          "kind": "natural"
+        }
+      }
+    }
+  ],
+  "arrival_order": [
+    2,
+    0,
+    1
+  ],
+  "arrival_payloads": [
+    {
+      "start_step": 8,
+      "steps": [
+        {
+          "reward": 0.15,
+          "value": 1.284388
+        },
+        {
+          "reward": 0.2,
+          "value": 1.356272
+        },
+        {
+          "reward": 0.3,
+          "value": 1.391073
+        },
+        {
+          "reward": 1.0,
+          "value": 1.401696
+        }
+      ],
+      "end": {
+        "kind": "natural"
+      }
+    },
+    {
+      "start_step": 0,
+      "steps": [
+        {
+          "reward": 0.033,
+          "value": 0.279265
+        },
+        {
+          "reward": 0.0372,
+          "value": 0.365754
+        },
+        {
+          "reward": 0.0432,
+          "value": 0.480457
+        },
+        {
+          "reward": 0.0504,
+          "value": 0.625407
+        }
+      ],
+      "end": null
+    },
+    {
+      "start_step": 4,
+      "steps": [
+        {
+          "reward": 0.0582,
+          "value": 0.770194
+        },
+        {
+          "reward": 0.066,
+          "value": 0.930809
+        },
+        {
+          "reward": 0.0732,
+          "value": 1.063214
+        },
+        {
+          "reward": 0.0792,
+          "value": 1.188035
+        }
+      ],
+      "end": null
+    }
+  ],
+  "gap_stage_payloads": [
+    {
+      "start_step": 8,
+      "steps": [
+        {
+          "reward": 0.15,
+          "value": 1.284388
+        },
+        {
+          "reward": 0.2,
+          "value": 1.356272
+        },
+        {
+          "reward": 0.3,
+          "value": 1.391073
+        },
+        {
+          "reward": 1.0,
+          "value": 1.401696
+        }
+      ],
+      "end": {
+        "kind": "natural"
+      }
+    },
+    {
+      "start_step": 0,
+      "steps": [
+        {
+          "reward": 0.033,
+          "value": 0.279265
+        },
+        {
+          "reward": 0.0372,
+          "value": 0.365754
+        },
+        {
+          "reward": 0.0432,
+          "value": 0.480457
+        },
+        {
+          "reward": 0.0504,
+          "value": 0.625407
+        }
+      ],
+      "end": null
+    }
+  ],
+  "missing_fragment": {
+    "start_step": 4,
+    "steps": [
+      {
+        "reward": 0.0582,
+        "value": 0.770194
+      },
+      {
+        "reward": 0.066,
+        "value": 0.930809
+      },
+      {
+        "reward": 0.0732,
+        "value": 1.063214
+      },
+      {
+        "reward": 0.0792,
+        "value": 1.188035
+      }
+    ],
+    "end": null
+  },
+  "scripted_correction": {
+    "fragment_index": 2,
+    "payload": {
+      "start_step": 8,
+      "steps": [
+        {
+          "reward": 0.15,
+          "value": 1.284388
+        },
+        {
+          "reward": 0.2,
+          "value": 1.356272
+        },
+        {
+          "reward": 0.3,
+          "value": 1.391073
+        },
+        {
+          "reward": 1.25,
+          "value": 1.401696
+        }
+      ],
+      "end": {
+        "kind": "natural"
+      }
+    },
+    "change": "末段 [8,12) 原范围更正：成功奖励 r_11 1.00 -> 1.25（自然终止 bootstrap 仍为 0）"
+  }
+}

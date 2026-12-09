@@ -1,0 +1,10 @@
+# CPU PyTorch reference for scripts/verify_gae_torch.py.
+# The +cpu wheel is published on the PyTorch CPU index; all other dependencies
+# resolve from PyPI.  Dockerfile.verify installs it with:
+#   pip install -r requirements-verify.txt \
+#       --extra-index-url https://download.pytorch.org/whl/cpu
+# For a local host run:
+#   python3 -m pip install -r requirements.txt
+#   python3 -m pip install torch==2.15.0+cpu \
+#       --index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu

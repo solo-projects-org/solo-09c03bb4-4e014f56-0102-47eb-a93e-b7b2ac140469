@@ -1,0 +1,253 @@
+{
+  "tol": 1e-09,
+  "gamma": 0.9,
+  "lambda": 0.8,
+  "torch_version": "2.15.0+cpu",
+  "transport": "testclient",
+  "tag": "1796747821340",
+  "all_pass": true,
+  "results": [
+    {
+      "episode_id": "verify-arm-grasp-natural-1796747821340",
+      "spec_id": "arm-grasp-natural",
+      "phases": [
+        {
+          "stage": "shuffled+gap-filled, original data",
+          "pending_observed_before_gap_fill": true,
+          "end": {
+            "kind": "natural"
+          },
+          "bootstrap": 0.0,
+          "fragment_read_counts": [
+            {
+              "range": [
+                0,
+                4
+              ],
+              "ingest_read_raw_steps": 4,
+              "query_read_raw_steps": 12,
+              "bootstrap_value": 0.0
+            },
+            {
+              "range": [
+                4,
+                8
+              ],
+              "ingest_read_raw_steps": 4,
+              "query_read_raw_steps": 8,
+              "bootstrap_value": 0.0
+            },
+            {
+              "range": [
+                8,
+                12
+              ],
+              "ingest_read_raw_steps": 4,
+              "query_read_raw_steps": 4,
+              "bootstrap_value": 0.0
+            }
+          ],
+          "advantage_comparison": {
+            "label": "arm-grasp-natural/initial-advantage",
+            "steps": 12,
+            "max_abs_diff": 0.0,
+            "worst_step": 0,
+            "worst_abs_diff": 0.0,
+            "passes_tol_1e9": true
+          },
+          "delta_max_abs_diff": 0.0
+        },
+        {
+          "stage": "terminal fragment corrected by original range",
+          "change": "末段 [8,12) 原范围更正：成功奖励 r_11 1.00 -> 1.25（自然终止 bootstrap 仍为 0）",
+          "corrected_range": [
+            8,
+            12
+          ],
+          "end": {
+            "kind": "natural"
+          },
+          "bootstrap": 0.0,
+          "fragment_read_counts": [
+            {
+              "range": [
+                0,
+                4
+              ],
+              "ingest_read_raw_steps": 4,
+              "query_read_raw_steps": 12,
+              "bootstrap_value": 0.0
+            },
+            {
+              "range": [
+                4,
+                8
+              ],
+              "ingest_read_raw_steps": 4,
+              "query_read_raw_steps": 8,
+              "bootstrap_value": 0.0
+            },
+            {
+              "range": [
+                8,
+                12
+              ],
+              "ingest_read_raw_steps": 4,
+              "query_read_raw_steps": 4,
+              "bootstrap_value": 0.0
+            }
+          ],
+          "early_fragment_A0_before": 0.3410404094406973,
+          "early_fragment_A0_after": 0.34777944067742134,
+          "early_A0_changed_after_tail_correction": true,
+          "advantage_comparison": {
+            "label": "arm-grasp-natural/corrected-advantage",
+            "steps": 12,
+            "max_abs_diff": 0.0,
+            "worst_step": 0,
+            "worst_abs_diff": 0.0,
+            "passes_tol_1e9": true
+          },
+          "delta_max_abs_diff": 0.0,
+          "per_step_diff_after": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "passes": true,
+      "max_abs_diff_overall": 0.0
+    },
+    {
+      "episode_id": "verify-arm-grasp-truncated-1796747821340",
+      "spec_id": "arm-grasp-truncated",
+      "phases": [
+        {
+          "stage": "shuffled+gap-filled, original data",
+          "pending_observed_before_gap_fill": null,
+          "end": {
+            "kind": "truncated",
+            "tail_value": 0.42
+          },
+          "bootstrap": 0.42,
+          "fragment_read_counts": [
+            {
+              "range": [
+                0,
+                3
+              ],
+              "ingest_read_raw_steps": 3,
+              "query_read_raw_steps": 10,
+              "bootstrap_value": 0.42
+            },
+            {
+              "range": [
+                3,
+                7
+              ],
+              "ingest_read_raw_steps": 4,
+              "query_read_raw_steps": 7,
+              "bootstrap_value": 0.42
+            },
+            {
+              "range": [
+                7,
+                10
+              ],
+              "ingest_read_raw_steps": 3,
+              "query_read_raw_steps": 3,
+              "bootstrap_value": 0.42
+            }
+          ],
+          "advantage_comparison": {
+            "label": "arm-grasp-truncated/initial-advantage",
+            "steps": 10,
+            "max_abs_diff": 0.0,
+            "worst_step": 0,
+            "worst_abs_diff": 0.0,
+            "passes_tol_1e9": true
+          },
+          "delta_max_abs_diff": 0.0
+        },
+        {
+          "stage": "terminal fragment corrected by original range",
+          "change": "末段 [7,10) 按原范围更正：截断末观测价值 tail_value 0.42 -> 0.60，r_9 0.04 -> 0.09",
+          "corrected_range": [
+            7,
+            10
+          ],
+          "end": {
+            "kind": "truncated",
+            "tail_value": 0.6
+          },
+          "bootstrap": 0.6,
+          "fragment_read_counts": [
+            {
+              "range": [
+                0,
+                3
+              ],
+              "ingest_read_raw_steps": 3,
+              "query_read_raw_steps": 10,
+              "bootstrap_value": 0.6
+            },
+            {
+              "range": [
+                3,
+                7
+              ],
+              "ingest_read_raw_steps": 4,
+              "query_read_raw_steps": 7,
+              "bootstrap_value": 0.6
+            },
+            {
+              "range": [
+                7,
+                10
+              ],
+              "ingest_read_raw_steps": 3,
+              "query_read_raw_steps": 3,
+              "bootstrap_value": 0.6
+            }
+          ],
+          "early_fragment_A0_before": 0.1995674845898022,
+          "early_fragment_A0_after": 0.21059120852641877,
+          "early_A0_changed_after_tail_correction": true,
+          "advantage_comparison": {
+            "label": "arm-grasp-truncated/corrected-advantage",
+            "steps": 10,
+            "max_abs_diff": 0.0,
+            "worst_step": 0,
+            "worst_abs_diff": 0.0,
+            "passes_tol_1e9": true
+          },
+          "delta_max_abs_diff": 0.0,
+          "per_step_diff_after": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "passes": true,
+      "max_abs_diff_overall": 0.0
+    }
+  ]
+}

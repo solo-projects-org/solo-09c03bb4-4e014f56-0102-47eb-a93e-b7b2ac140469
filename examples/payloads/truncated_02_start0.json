@@ -1,0 +1,18 @@
+{
+  "start_step": 0,
+  "steps": [
+    {
+      "reward": 0.0225,
+      "value": 0.123255
+    },
+    {
+      "reward": 0.027,
+      "value": 0.182369
+    },
+    {
+      "reward": 0.0325,
+      "value": 0.234991
+    }
+  ],
+  "end": null
+}

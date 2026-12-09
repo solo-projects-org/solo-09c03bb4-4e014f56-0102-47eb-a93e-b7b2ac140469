@@ -1,0 +1,8 @@
+# Runtime dependencies for the FastAPI 收片/查片 service.
+# Versions pinned to the locally test-run set (Python 3.11, Debian 12).
+fastapi==0.165.2
+uvicorn[standard]==0.56.0
+pydantic==2.14.4
+# Used by scripts/seed_examples.py, scripts/acceptance_api.py and by the
+# in-process TestClient transport of scripts/verify_gae_torch.py.
+httpx==0.29.0

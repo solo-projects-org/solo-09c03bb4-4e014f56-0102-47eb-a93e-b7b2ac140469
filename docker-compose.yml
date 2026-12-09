@@ -1,0 +1,82 @@
+# GAE shard collection/query service — Docker Compose entry point.
+#
+#   docker compose up --build            # start the web service on :8000
+#   open http://localhost:8000           # dashboard
+#   docker compose --profile seed run --rm seed           # staged demo over HTTP
+#   docker compose --profile acceptance run --rm acceptance  # behaviour checks
+#   docker compose --profile verify run --rm verify        # torch float64 check
+#
+# Profiles keep the one-shot jobs out of the default `up`.
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: gae-shard-web:1.0
+    container_name: gae-shard-web
+    ports:
+      - "${WEB_PORT:-8000}:8000"
+    environment:
+      # Optional JSON snapshot persistence (volume gae-data -> /data).
+      # GAE γ=0.9 / λ=0.8 are task-fixed constants in app/gae.py and are
+      # reported by GET /api/health; they are not configurable.
+      PERSIST_PATH: /data/state.json
+    volumes:
+      - gae-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import json,urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=4); assert json.load(r)['status']=='ok'"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 6s
+
+  # One-shot: run the out-of-order / two-ending walkthrough against `web`.
+  seed:
+    image: gae-shard-web:1.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["seed"]
+    depends_on:
+      web:
+        condition: service_healthy
+    entrypoint: ["python", "scripts/seed_examples.py"]
+    command: ["--base-url", "http://web:8000"]
+    restart: "no"
+
+  # One-shot: HTTP behaviour acceptance (409 rules, pending/cascade, counts).
+  acceptance:
+    image: gae-shard-web:1.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["acceptance"]
+    depends_on:
+      web:
+        condition: service_healthy
+    entrypoint: ["python", "scripts/acceptance_api.py"]
+    command: ["--base-url", "http://web:8000"]
+    restart: "no"
+
+  # One-shot: sharded vs CPU PyTorch float64 full-episode reference (<=1e-9).
+  verify:
+    build:
+      context: .
+      dockerfile: Dockerfile.verify
+    image: gae-shard-verify:1.0
+    profiles: ["verify"]
+    depends_on:
+      web:
+        condition: service_healthy
+    command: ["--base-url", "http://web:8000", "--json-out", "reports/verify_docker.json"]
+    restart: "no"
+
+volumes:
+  gae-data:
+    name: gae-shard-data

@@ -1,0 +1,57 @@
+验收目标: http://127.0.0.1:8000  (run tag 1796747780640)
+  ✅ GET /api/health 200
+  ✅ 固定 γ=0.9 λ=0.8
+  ✅ GET / 返回网页 200 且含关键文案
+  ✅ 静态 app.js 可访问
+  ✅ OpenAPI 含路由 /api/episodes/{episode_id}/fragments
+  ✅ OpenAPI 含路由 /api/episodes/{episode_id}/fragments/{start_step}
+  ✅ OpenAPI 含路由 /api/examples/load
+  ✅ 末段先到 -> 201
+  ✅ 首片提交 action=created
+  ✅ 末段自查 computed（后缀 [4,6) 完整）
+  ✅ natural bootstrap=0
+  ✅ 末段收片读取步数=2
+  ✅ 末段查片读取步数=2（窗口 [4,6)）
+  ✅ 末段优势与独立递推一致 (<1e-12)
+  ✅ 头段提交 -> 201
+  ✅ 缺口未补时头段 pending
+  ✅ pending 报告缺失 [[2,4)]
+  ✅ pending 所需步数=6、连续可用=2
+  ✅ 查询不存在片段 -> 404 fragment_not_found
+  ✅ 补缺口片 -> 201
+  ✅ 补齐后头段 computed
+  ✅ 头段查片读取步数=6（整个后缀 [0,6)）
+  ✅ 头段收片读取步数=2
+  ✅ 三片拼接的逐步优势与独立 float64 递推一致 (<1e-12)
+  ✅ 交叠上报 [1,3) -> 409 overlap
+  ✅ 同起始步不同长度 -> 409 overlap
+  ✅ 越过末步 [6,7) -> 409 beyond_end
+  ✅ 跨末步且交叠 [5,7) -> 409（overlap/beyond 均可，关键是拒绝）
+  ✅ 退回后原轨迹范围不变
+  ✅ 退回后原查询结果不变
+  ✅ 退回计数 stats.submissions_rejected 增长
+  ✅ 同原范围 POST 更正头段 -> 200 corrected
+  ✅ PUT 按原范围更正末段 -> 200 corrected
+  ✅ 更正末段后前段查询按新数据出结果（A0 变化）
+  ✅ 更正后前段 A0 与独立递推一致
+  ✅ PUT 步数与原范围不符 -> 409 range_mismatch
+  ✅ PUT 不存在的片段 -> 404
+  ✅ NaN 奖励 -> 422（有限数校验）
+  ✅ Inf 奖励 -> 422（有限数校验）
+  ✅ 截断末段提交 -> 201
+  ✅ 截断回合 computed 且 bootstrap=tail_value=0.37
+  ✅ 截断 GAE 与独立递推一致 (<1e-12)
+  ✅ 截断末段 tail_value 同范围更正 -> 200
+  ✅ 更正后 bootstrap=0.61 且前段重算
+  ✅ 更正 tail 后 A0 跟随新 bootstrap
+  ✅ truncated 缺 tail_value -> 422
+  ✅ GET /advantages 返回 3 片且均 computed
+  ✅ GET /api/episodes 含本次两个回合
+  ✅ stats 含 queries_total 且为非负整数
+  ✅ stats 含 queries_computed 且为非负整数
+  ✅ stats 含 queries_pending 且为非负整数
+  ✅ stats 含 raw_steps_ingested_total 且为非负整数
+  ✅ stats 含 raw_steps_read_by_queries_total 且为非负整数
+======================================================================
+验收结果：PASS=53  FAIL=0
+全部行为验收通过 ✅

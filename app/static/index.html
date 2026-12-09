@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>机械臂轨迹分片 GAE 收片 / 查片服务</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🦾</span>
+      <div>
+        <h1>机械臂抓取轨迹 · 分片 GAE 收片 / 查片</h1>
+        <p class="sub">FastAPI · 乱序片段接收 · 按回合/起始步查片 · γ=0.9 λ=0.8 · float64</p>
+      </div>
+    </div>
+    <div class="topmeta">
+      <span id="health-badge" class="badge badge-unknown">连接中…</span>
+      <a class="linkbtn" href="/docs" target="_blank" rel="noopener">OpenAPI /docs</a>
+      <a class="linkbtn" href="/api/stats" target="_blank" rel="noopener">统计 JSON</a>
+    </div>
+  </header>
+
+  <section class="toolbar">
+    <div class="tool-group">
+      <span class="tool-label">内置样例：</span>
+      <button class="btn btn-primary" id="btn-load-both">载入两种结束样例（乱序完整）</button>
+      <button class="btn btn-accent" id="btn-load-gap">载入乱序补片演示（留缺口）</button>
+      <button class="btn" id="btn-refresh">刷新</button>
+    </div>
+    <div class="tool-group">
+      <span id="flash" class="flash" role="status"></span>
+    </div>
+  </section>
+
+  <main class="layout">
+    <!-- ================= left: episodes + fragments ================= -->
+    <aside class="pane pane-left">
+      <section class="card">
+        <div class="card-head">
+          <h2>回合列表</h2>
+          <button class="btn btn-small" id="btn-new-episode">新建/选择回合</button>
+        </div>
+        <div id="episode-list" class="episode-list">
+          <div class="muted">暂无回合。点击上方样例按钮，或在右侧表单提交第一个片段。</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>片段（按起始步）</h2>
+          <span id="frag-count" class="muted"></span>
+        </div>
+        <div id="fragment-list" class="fragment-list">
+          <div class="muted">请先选择一个回合。</div>
+        </div>
+        <div id="gap-action" class="gap-action hidden">
+          <div class="gap-note" id="gap-note"></div>
+          <button class="btn btn-accent btn-block" id="btn-patch-gap">一键补齐缺失片</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>累计读取计数（服务端）</h2></div>
+        <div id="stats-panel" class="stats-grid">
+          <div class="stat"><span class="stat-num" id="st-submit">–</span><span class="stat-label">收片接受</span></div>
+          <div class="stat"><span class="stat-num" id="st-correct">–</span><span class="stat-label">更正接受</span></div>
+          <div class="stat"><span class="stat-num" id="st-reject">–</span><span class="stat-label">退回</span></div>
+          <div class="stat"><span class="stat-num" id="st-ingest-steps">–</span><span class="stat-label">收片读取原始步</span></div>
+          <div class="stat"><span class="stat-num" id="st-query">–</span><span class="stat-label">查片次数</span></div>
+          <div class="stat"><span class="stat-num" id="st-query-steps">–</span><span class="stat-label">查片读取原始步</span></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- ================= center: fragment detail ================= -->
+    <section class="pane pane-center">
+      <section class="card detail-card" id="detail-card">
+        <div class="card-head">
+          <h2 id="detail-title">片值查看</h2>
+          <div class="detail-actions">
+            <button class="btn btn-small btn-accent" id="btn-correct-frag" disabled>按原范围更正此片</button>
+            <button class="btn btn-small" id="btn-demo-correct" disabled>应用脚本化末段更正</button>
+            <button class="btn btn-small btn-danger-ghost" id="btn-delete-frag" disabled>删除该片</button>
+          </div>
+        </div>
+        <div id="detail-body">
+          <div class="muted big-hint">在左侧选择一个片段，查看逐步奖励 / 价值 / TD 误差 / GAE 优势，以及收片与查片各自读取的原始轨迹步数。</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>GAE 公式与结束规则</h2></div>
+        <div class="formula">
+          <div>δ<sub>t</sub> = r<sub>t</sub> + γ·V(s<sub>t+1</sub>) − V(s<sub>t</sub>)，&nbsp;
+               A<sub>t</sub> = δ<sub>t</sub> + γλ·A<sub>t+1</sub>，&nbsp;γ = <b>0.9</b>，λ = <b>0.8</b>，γλ = <b id="decay-chip">0.72</b></div>
+          <div class="rules">
+            <span class="rule rule-natural">自然终止：V(s<sub>T</sub>) = 0</span>
+            <span class="rule rule-trunc">时限截断：V(s<sub>T</sub>) = 末段上报的 tail_value</span>
+            <span class="rule rule-pending">后缀 [start, T) 未连续接齐 → 待算 pending</span>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ================= right: submission form ================= -->
+    <aside class="pane pane-right">
+      <section class="card form-card">
+        <div class="card-head">
+          <h2 id="form-title">收片：提交片段</h2>
+          <span id="form-mode" class="mode-badge mode-create">新建</span>
+        </div>
+        <form id="fragment-form">
+          <label class="field">
+            <span>回合 ID（episode_id）</span>
+            <input type="text" id="f-episode" required placeholder="例如 arm-grasp-001" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>起始步 start_step（全局步号，含）</span>
+            <input type="number" id="f-start" min="0" step="1" required value="0" />
+          </label>
+          <label class="field">
+            <span>逐步记录（每行 <code>reward,value</code>；也可粘贴 JSON 数组）</span>
+            <textarea id="f-steps" rows="8" spellcheck="false" placeholder="0.033,0.279&#10;0.037,0.366&#10;[或 [{&quot;reward&quot;:0.1,&quot;value&quot;:0.2}, ...]]"></textarea>
+          </label>
+          <fieldset class="field end-field">
+            <legend>回合结束标记（仅末段携带）</legend>
+            <label class="radio"><input type="radio" name="endkind" value="none" checked /> 不带结束标记（中间片）</label>
+            <label class="radio"><input type="radio" name="endkind" value="natural" /> 自然终止 natural（bootstrap=0）</label>
+            <label class="radio"><input type="radio" name="endkind" value="truncated" /> 时限截断 truncated</label>
+            <label class="field tail-field" id="tail-field">
+              <span>末观测价值 tail_value（V(s_T)）</span>
+              <input type="number" id="f-tail" step="any" placeholder="例如 0.42" disabled />
+            </label>
+          </fieldset>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-block" id="btn-submit">提交片段（收片）</button>
+            <button type="button" class="btn btn-block hidden" id="btn-cancel-correct">取消更正模式</button>
+          </div>
+          <p class="form-hint" id="form-hint">相同「回合 + 起始步 + 步数」的重报会按原范围更正；与其他范围交叠或越过末步的上报将被退回（409），原轨迹与结果保留。</p>
+          <div id="form-error" class="form-error hidden"></div>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>命令行验收</h2></div>
+        <pre class="cli-hint">docker compose up --build
+# 另开终端：
+python3 scripts/seed_examples.py --base-url http://127.0.0.1:8000
+python3 scripts/acceptance_api.py --base-url http://127.0.0.1:8000
+python3 scripts/verify_gae_torch.py --base-url http://127.0.0.1:8000</pre>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <span>GSB 机械臂分片 GAE 平台 · 服务端核心为 Python float64 递推；数值由 CPU PyTorch float64 整回合参考核对（逐步骤差 ≤ 1e-9）</span>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

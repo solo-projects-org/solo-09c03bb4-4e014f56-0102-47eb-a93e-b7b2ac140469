@@ -1,0 +1,254 @@
+{
+  "episode_id": "arm-grasp-gap-demo",
+  "title": "乱序补片演示（留缺口 → 补片 → 重算）",
+  "summary": "T=8。先到末段 [6,8)（带 natural 结束）与头段 [0,3)，查询 [0,3) 因 [3,6) 缺失而待算；一键补入 [3,6) 后立即出逐步优势。",
+  "gamma": 0.9,
+  "lambda": 0.8,
+  "canonical_steps": [
+    {
+      "index": 0,
+      "reward": 0.05,
+      "value": 0.1
+    },
+    {
+      "index": 1,
+      "reward": 0.07,
+      "value": 0.16
+    },
+    {
+      "index": 2,
+      "reward": 0.09,
+      "value": 0.22
+    },
+    {
+      "index": 3,
+      "reward": 0.11,
+      "value": 0.28
+    },
+    {
+      "index": 4,
+      "reward": 0.13,
+      "value": 0.34
+    },
+    {
+      "index": 5,
+      "reward": 0.16,
+      "value": 0.42
+    },
+    {
+      "index": 6,
+      "reward": 0.22,
+      "value": 0.55
+    },
+    {
+      "index": 7,
+      "reward": 0.9,
+      "value": 0.8
+    }
+  ],
+  "end": {
+    "kind": "natural"
+  },
+  "fragment_partition": [
+    {
+      "start_step": 0,
+      "end_step": 3,
+      "label": "head-[0,3)",
+      "payload": {
+        "start_step": 0,
+        "steps": [
+          {
+            "reward": 0.05,
+            "value": 0.1
+          },
+          {
+            "reward": 0.07,
+            "value": 0.16
+          },
+          {
+            "reward": 0.09,
+            "value": 0.22
+          }
+        ],
+        "end": null
+      }
+    },
+    {
+      "start_step": 3,
+      "end_step": 6,
+      "label": "middle-[3,6)",
+      "payload": {
+        "start_step": 3,
+        "steps": [
+          {
+            "reward": 0.11,
+            "value": 0.28
+          },
+          {
+            "reward": 0.13,
+            "value": 0.34
+          },
+          {
+            "reward": 0.16,
+            "value": 0.42
+          }
+        ],
+        "end": null
+      }
+    },
+    {
+      "start_step": 6,
+      "end_step": 8,
+      "label": "tail-[6,8)",
+      "payload": {
+        "start_step": 6,
+        "steps": [
+          {
+            "reward": 0.22,
+            "value": 0.55
+          },
+          {
+            "reward": 0.9,
+            "value": 0.8
+          }
+        ],
+        "end": {
+          "kind": "natural"
+        }
+      }
+    }
+  ],
+  "arrival_order": [
+    2,
+    0,
+    1
+  ],
+  "arrival_payloads": [
+    {
+      "start_step": 6,
+      "steps": [
+        {
+          "reward": 0.22,
+          "value": 0.55
+        },
+        {
+          "reward": 0.9,
+          "value": 0.8
+        }
+      ],
+      "end": {
+        "kind": "natural"
+      }
+    },
+    {
+      "start_step": 0,
+      "steps": [
+        {
+          "reward": 0.05,
+          "value": 0.1
+        },
+        {
+          "reward": 0.07,
+          "value": 0.16
+        },
+        {
+          "reward": 0.09,
+          "value": 0.22
+        }
+      ],
+      "end": null
+    },
+    {
+      "start_step": 3,
+      "steps": [
+        {
+          "reward": 0.11,
+          "value": 0.28
+        },
+        {
+          "reward": 0.13,
+          "value": 0.34
+        },
+        {
+          "reward": 0.16,
+          "value": 0.42
+        }
+      ],
+      "end": null
+    }
+  ],
+  "gap_stage_payloads": [
+    {
+      "start_step": 6,
+      "steps": [
+        {
+          "reward": 0.22,
+          "value": 0.55
+        },
+        {
+          "reward": 0.9,
+          "value": 0.8
+        }
+      ],
+      "end": {
+        "kind": "natural"
+      }
+    },
+    {
+      "start_step": 0,
+      "steps": [
+        {
+          "reward": 0.05,
+          "value": 0.1
+        },
+        {
+          "reward": 0.07,
+          "value": 0.16
+        },
+        {
+          "reward": 0.09,
+          "value": 0.22
+        }
+      ],
+      "end": null
+    }
+  ],
+  "missing_fragment": {
+    "start_step": 3,
+    "steps": [
+      {
+        "reward": 0.11,
+        "value": 0.28
+      },
+      {
+        "reward": 0.13,
+        "value": 0.34
+      },
+      {
+        "reward": 0.16,
+        "value": 0.42
+      }
+    ],
+    "end": null
+  },
+  "scripted_correction": {
+    "fragment_index": 2,
+    "payload": {
+      "start_step": 6,
+      "steps": [
+        {
+          "reward": 0.22,
+          "value": 0.55
+        },
+        {
+          "reward": 0.95,
+          "value": 0.8
+        }
+      ],
+      "end": {
+        "kind": "natural"
+      }
+    },
+    "change": "更正末段 [6,8)：r_7 0.90 -> 0.95"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "start_step": 7,
+  "steps": [
+    {
+      "reward": 0.0595,
+      "value": 0.539893
+    },
+    {
+      "reward": 0.08,
+      "value": 0.575124
+    },
+    {
+      "reward": 0.04,
+      "value": 0.617399
+    }
+  ],
+  "end": {
+    "kind": "truncated",
+    "tail_value": 0.42
+  }
+}

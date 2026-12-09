@@ -1,0 +1,16 @@
+{
+  "start_step": 6,
+  "steps": [
+    {
+      "reward": 0.22,
+      "value": 0.55
+    },
+    {
+      "reward": 0.9,
+      "value": 0.8
+    }
+  ],
+  "end": {
+    "kind": "natural"
+  }
+}
