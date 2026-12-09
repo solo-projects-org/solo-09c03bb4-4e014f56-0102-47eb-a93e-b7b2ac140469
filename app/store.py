@@ -30,6 +30,7 @@ Query semantics for fragment ``[a, b)``:
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import threading
@@ -38,7 +39,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .gae import GAMMA, LAMBDA, StepGAE, compute_gae
+from .gae import (
+    GAMMA,
+    LAMBDA,
+    INTERFACE_FLOAT_MAX,
+    GAEOutOfRangeError,
+    StepGAE,
+    compute_gae,
+    evaluate_gae,
+)
 from .models import EndInfo, FragmentIn
 
 
@@ -61,6 +70,12 @@ class ConflictError(StoreError):
 
 class NotFoundError(StoreError):
     """HTTP 404."""
+
+
+class ResultOutOfRangeError(ConflictError):
+    """HTTP 409: the prospective GAE result of a submission leaves the
+    interface's finite binary64 numeric range for one or more computable
+    steps.  The submission is refused before any state mutation."""
 
 
 # ---------------------------------------------------------------------------
@@ -294,18 +309,23 @@ class Store:
     def submit(
         self, episode_id: str, payload: FragmentIn, *, explicit_correct: bool = False
     ) -> dict[str, Any]:
-        """Validate and commit a fragment submission (create or correct)."""
+        """Validate and commit a fragment submission (create or correct).
+
+        All structural checks *and* the prospective numeric-range check run
+        before any record is inserted or mutated, so a rejected submission
+        leaves the previously committed fragments, statuses and values (and
+        the on-disk snapshot) untouched.
+        """
         with self._lock:
             ep = self._episodes.get(episode_id)
-            if ep is None:
-                ep = EpisodeRecord(episode_id=episode_id)
-                self._episodes[episode_id] = ep
 
             s = payload.start_step
             n = len(payload.steps)
             e = s + n
             incoming_range = [s, e]
-            existing = ep.fragments.get(s)
+            existing = ep.fragments.get(s) if ep is not None else None
+            term = ep.terminal_fragment() if ep is not None else None
+            t_known = term.end_step if term is not None else None
 
             # --- explicit PUT correction: original range must be preserved --
             if explicit_correct:
@@ -339,7 +359,7 @@ class Store:
                 )
 
             # --- overlap against every other committed range ---------------
-            if existing is None:
+            if existing is None and ep is not None:
                 for f in ep.fragments.values():
                     if self._ranges_overlap(s, e, f.start, f.end_step):
                         self.stats["submissions_rejected"] += 1
@@ -353,8 +373,6 @@ class Store:
                         )
 
             # --- beyond known episode end -----------------------------------
-            term = ep.terminal_fragment()
-            t_known = term.end_step if term is not None else None
             if t_known is not None and e > t_known and existing is None:
                 self.stats["submissions_rejected"] += 1
                 raise ConflictError(
@@ -367,7 +385,7 @@ class Store:
                 )
 
             # --- incoming end marker declares (or re-declares) T -----------
-            if payload.end is not None and existing is None:
+            if payload.end is not None and existing is None and ep is not None:
                 # The end marker asserts T = e.  No committed fragment may sit
                 # at/beyond T (those would be reports past the final step).
                 offenders = [f.range for f in ep.sorted_fragments() if f.start >= e]
@@ -391,8 +409,40 @@ class Store:
                         existing_range=[term.start, t_known],  # type: ignore[union-attr]
                     )
 
+            # --- prospective numeric-range guard ---------------------------
+            # Apply the incoming write to a throwaway copy and evaluate every
+            # step that would be computable afterwards.  If any final GAE
+            # result leaves the finite binary64 interface range, refuse the
+            # whole submission (naming episode + global step numbers) WITHOUT
+            # touching the committed record or the snapshot.
+            prospective = self._prospective_episode(ep, episode_id, payload)
+            out_of_range = self._range_violations(prospective)
+            if out_of_range:
+                self.stats["submissions_rejected"] += 1
+                step_numbers = sorted({v["index"] for v in out_of_range})
+                field_desc = "、".join(
+                    f"步号 {v['index']} 的 {v['field']}={v['value_text']}"
+                    for v in out_of_range
+                )
+                raise ResultOutOfRangeError(
+                    "result_out_of_range",
+                    f"提交被拒绝：回合 {episode_id!r} 中可算步 {step_numbers} 的 GAE 最终结果"
+                    f"（{field_desc}）超出接口有限数值范围 "
+                    f"[-{INTERFACE_FLOAT_MAX:.17g}, {INTERFACE_FLOAT_MAX:.17g}]；"
+                    "本次提交未写入，提交前的片段、状态与数值保持不变，"
+                    "请减小相关奖励/价值或改用更小量级的数据后重报。",
+                    episode_id=episode_id,
+                    incoming_range=incoming_range,
+                    out_of_range_steps=out_of_range,
+                    limit=INTERFACE_FLOAT_MAX,
+                    step_numbers=step_numbers,
+                )
+
             # --- commit (insert or exact-range correction) -----------------
             now = time.time()
+            if ep is None:
+                ep = EpisodeRecord(episode_id=episode_id)
+                self._episodes[episode_id] = ep
             if existing is not None:
                 action = "corrected"
                 existing.steps = [(st.reward, st.value) for st in payload.steps]
@@ -430,6 +480,88 @@ class Store:
                     "raw_steps_ingested_total": self.stats["raw_steps_ingested_total"],
                 },
             }
+
+    def _prospective_episode(
+        self,
+        ep: EpisodeRecord | None,
+        episode_id: str,
+        payload: FragmentIn,
+    ) -> EpisodeRecord:
+        """Copy the current episode and overlay the incoming submission.
+
+        The returned record is never stored; it only feeds the pre-commit
+        range check so validation sees exactly the trajectory a successful
+        write would produce.
+        """
+        prospective = copy.deepcopy(ep) if ep is not None else EpisodeRecord(
+            episode_id=episode_id
+        )
+        s = payload.start_step
+        rows = [(st.reward, st.value) for st in payload.steps]
+        existing = prospective.fragments.get(s)
+        if existing is not None:
+            existing.steps = rows
+            existing.end = payload.end
+        else:
+            prospective.fragments[s] = FragmentRecord(
+                episode_id=episode_id,
+                start=s,
+                steps=rows,
+                end=payload.end,
+                created_at=time.time(),
+                updated_at=time.time(),
+                revision=1,
+            )
+        return prospective
+
+    def _range_violations(self, ep: EpisodeRecord) -> list[dict[str, Any]]:
+        """Global-step out-of-range final results for all currently computable
+        steps of ``ep``.
+
+        After an end marker is known, every fragment whose suffix
+        ``[start, T)`` is fully covered is computable; their steps are exactly
+        the maximal contiguous covered suffix ``[suffix_start, T)``.  GAE is
+        evaluated once on that whole window (the backward recurrence is
+        suffix-local, so slice values for later fragment starts are identical).
+        """
+        term = ep.terminal_fragment()
+        if term is None or term.end is None:
+            return []  # end / bootstrap unknown -> everything stays pending
+
+        t_len = term.end_step
+        step_map: dict[int, tuple[float, float]] = {}
+        for f in ep.sorted_fragments():
+            for i, (r, v) in enumerate(f.steps):
+                step_map[f.start + i] = (r, v)
+
+        if t_len - 1 not in step_map:
+            return []
+        suffix_start = t_len - 1
+        while suffix_start - 1 in step_map:
+            suffix_start -= 1
+
+        rewards = [step_map[k][0] for k in range(suffix_start, t_len)]
+        values = [step_map[k][1] for k in range(suffix_start, t_len)]
+        bootstrap = term.end.bootstrap_value()
+        _results, violations = evaluate_gae(
+            rewards, values, bootstrap, gamma=GAMMA, lam=LAMBDA
+        )
+        out: list[dict[str, Any]] = []
+        for vio in violations:
+            global_index = suffix_start + vio.index
+            out.append(
+                {
+                    "index": global_index,
+                    "field": vio.field,
+                    # Keep the error body strictly JSON-safe (Starlette renders
+                    # with allow_nan=False): report the non-finite value as
+                    # text and null in the numeric slot.
+                    "value": None,
+                    "value_text": repr(vio.value),
+                    "limit": INTERFACE_FLOAT_MAX,
+                }
+            )
+        return out
 
     def delete_fragment(self, episode_id: str, start: int) -> dict[str, Any]:
         with self._lock:
@@ -567,9 +699,34 @@ class Store:
         rewards = [step_map[k][0] for k in range(a, t_len)]
         values = [step_map[k][1] for k in range(a, t_len)]
         bootstrap = term.end.bootstrap_value()  # type: ignore[union-attr]
-        gae_results: list[StepGAE] = compute_gae(
-            rewards, values, bootstrap, gamma=GAMMA, lam=LAMBDA
-        )
+        try:
+            gae_results: list[StepGAE] = compute_gae(
+                rewards, values, bootstrap, gamma=GAMMA, lam=LAMBDA
+            )
+        except GAEOutOfRangeError as exc:
+            # Defensive: every write is pre-checked by the submit guard, so
+            # committed data should never reach this.  If it does (e.g. a
+            # snapshot produced by an older build), answer with a structured
+            # 409 naming the global steps instead of emitting null/500.
+            bad = [
+                {
+                    "index": a + v.index,
+                    "field": v.field,
+                    "value": None,
+                    "value_text": repr(v.value),
+                    "limit": INTERFACE_FLOAT_MAX,
+                }
+                for v in exc.violations
+            ]
+            raise ResultOutOfRangeError(
+                "result_out_of_range",
+                f"回合 {episode_id!r} 片段 [{a}, {b}) 的 GAE 结果超出接口有限数值范围："
+                + "、".join(f"步号 {v['index']} 的 {v['field']}={v['value_text']}" for v in bad),
+                episode_id=episode_id,
+                incoming_range=[a, b],
+                out_of_range_steps=bad,
+                step_numbers=sorted({v["index"] for v in bad}),
+            ) from exc
 
         frag_steps = [
             {
@@ -596,6 +753,11 @@ class Store:
                 "step_count": frag.length,
                 "range": [a, b],
                 "revision": frag.revision,
+                # This fragment's OWN end marker (the response-level ``end`` is
+                # the episode terminal marker shared by every slice).  The web
+                # correction form uses this so correcting a middle fragment does
+                # not accidentally re-attach the terminal end marker to it.
+                "end": frag.end.model_dump() if frag.end is not None else None,
             },
             "end": term.end.model_dump(),  # type: ignore[union-attr]
             "bootstrap_value": bootstrap,
@@ -700,6 +862,7 @@ class Store:
                 "step_count": frag.length,
                 "range": frag.range,
                 "revision": frag.revision,
+                "end": frag.end.model_dump() if frag.end is not None else None,
             },
             "end": term.end.model_dump()
             if term is not None and term.end is not None

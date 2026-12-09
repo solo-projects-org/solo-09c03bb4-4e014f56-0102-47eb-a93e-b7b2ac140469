@@ -4,6 +4,7 @@
 #   open http://localhost:8000           # dashboard
 #   docker compose --profile seed run --rm seed           # staged demo over HTTP
 #   docker compose --profile acceptance run --rm acceptance  # behaviour checks
+#   docker compose --profile acceptance-huge run --rm acceptance-huge  # 1e308 regressions
 #   docker compose --profile verify run --rm verify        # torch float64 check
 #
 # Profiles keep the one-shot jobs out of the default `up`.
@@ -61,6 +62,22 @@ services:
       web:
         condition: service_healthy
     entrypoint: ["python", "scripts/acceptance_api.py"]
+    command: ["--base-url", "http://web:8000"]
+    restart: "no"
+
+  # One-shot: extreme-magnitude (≈1e308) GAE regression checks:
+  # canonical 9e307/1.8e307/1.18e308, split submission, pending gap,
+  # result_out_of_range 409 with episode/step and state preservation.
+  acceptance-huge:
+    image: gae-shard-web:1.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["acceptance-huge"]
+    depends_on:
+      web:
+        condition: service_healthy
+    entrypoint: ["python", "scripts/acceptance_huge.py"]
     command: ["--base-url", "http://web:8000"]
     restart: "no"
 

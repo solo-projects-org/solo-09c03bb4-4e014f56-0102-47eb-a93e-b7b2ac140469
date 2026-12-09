@@ -21,7 +21,8 @@
 |---|---|
 | 按回合、起始步提交片段 | `POST /api/episodes/{episode_id}/fragments`，body 含 `start_step` 与有序 `steps[]`；片段覆盖半开区间 `[start_step, start_step+len(steps))`，全局步号 = `start_step + i` |
 | 每步含奖励和价值估计 | `StepIn {reward: float, value: float}`，均校验为有限数（NaN/Inf → 422） |
-| GAE 固定 γ=0.9、λ=0.8 | `app/gae.py` 常量 `GAMMA=0.9, LAMBDA=0.8`，递归 `δ_t=r_t+γV(s_{t+1})−V(s_t)`、`A_t=δ_t+γλA_{t+1}`，全部 Python float（IEEE binary64） |
+| GAE 固定 γ=0.9、λ=0.8 | `app/gae.py` 常量 `GAMMA=0.9, LAMBDA=0.8`，递归 `δ_t=r_t+γV(s_{t+1})−V(s_t)`、`A_t=δ_t+γλA_{t+1}`，全部 Python float（IEEE binary64）；δ 按 `(r_t−V(s_t))+γV(s_{t+1})` 分组以避免 `r+γV_next−V` 在 1e308 量级的中间和溢出（数学上可表示的 `9e307` 不再被算成 `inf`/`null`） |
+| 超大有限数值与越界拒收 | 输入仍须有限（NaN/Inf→422）；提交前在** prospective 副本**上对提交后所有可算步复算，`td_error/advantage/return_estimate` 任一超出 binary64 有限范围（`±1.7976931348623157e308`，出现 inf/NaN）即整体拒绝：HTTP **409 `result_out_of_range`**，错误体含 `episode_id`、`step_numbers`（全局步号）与 `out_of_range_steps`（字段/`value_text`，JSON 安全）；拒绝发生在写入与快照之前，原片段/状态/数值不变，重启后亦然。 canonical 自然两步 `(1e308,1e308),(0,1e308)` 整段或拆片，首步 δ/A/R = `9e307 / 1.8e307 / 1.18e308`（rel ≤ 1e-12） |
 | 自然终止末观测价值取 0 | 末段带 `end={"kind":"natural"}` → bootstrap `v_T=0.0`（忽略任何 tail） |
 | 时限截断用末段上报的末观测价值 | 末段带 `end={"kind":"truncated","tail_value":<float>}` → bootstrap `v_T=tail_value`；缺 `tail_value` → 422 |
 | 乱序片段、未连续接到回合末步只报待算 | 查片 `GET .../fragments/{start}` 时组装后缀 `[start,T)`；末段/`T` 未知或区间内有缺步 → `status="pending"`，附 `reason`、`missing_ranges`、所需/连续步数 |
@@ -97,7 +98,16 @@ docker compose up --build
 ```bash
 docker compose --profile seed run --rm seed            # 乱序/两结局/补片/更正回放
 docker compose --profile acceptance run --rm acceptance # 53 项行为验收
+docker compose --profile acceptance-huge run --rm acceptance-huge  # 42 项 1e308 超大值回归
 docker compose --profile verify run --rm verify         # torch float64 数值核对（结果在容器内 reports/）
+```
+
+超大值回归也可在裸跑服务上直接执行：
+
+```bash
+python3 scripts/acceptance_huge.py --base-url http://127.0.0.1:8000
+# 网页（jsdom，需在临时目录 npm i jsdom@24 后用 NODE_PATH 指向其 node_modules）：
+NODE_PATH=/tmp/ui-smoke/node_modules node scripts/ui_smoke_huge.js http://127.0.0.1:8000
 ```
 
 数据默认保存在容器内存；`web` 服务把 `PERSIST_PATH=/data/state.json` 指向命名卷
@@ -265,13 +275,72 @@ arm-grasp-truncated（T=10，truncated tail=0.42，boot=0.42）
 3. `seed_examples.py` 末尾 `try/except` 缩进导致 SyntaxError，已重构入口异常处理。
 4. 前端一处 CSS 笔误与 `scrollIntoView` 在无布局 DOM 中的防御性调用，已修。
 
+### 4.7 超大有限数值（≈1e308）收片/查片修复回归（本轮）
+
+**问题复现**：自然结束两步回合按步上报 `(r,V)=(1e308,1e308)`、`(0,1e308)` 时，旧
+`gae.py` 按 `r + γ·V_next − V` 从左到右求值，首步中间和 `1e308 + 0.9e308 = 1.9e308`
+溢出为 `inf`（数学上的 δ₀=9e307 本可表示）。POST 回执仍是 201、片段列表徽标仍为
+「可算」，但路由返回类型 `dict[str, Any]` 经 FastAPI/Pydantic JSON 序列化时把 `inf`
+落成 `null`，网页优势列空白——即题述「收到成功回执、前段标为可算、优势值却是空的」。
+
+**修复**：
+
+- `app/gae.py`：δ 改为 overflow-safe 分组 `(r_t − V_t) + γ·V_{t+1}`（同步 r/V 先抵消；
+  `γ·V_next ≤ 0.9·MAX_FLOAT` 永不溢出），递推与 `A+V` 回报不变；新增
+  `evaluate_gae()`/`compute_gae()` 与 `GAEOutOfRangeError`，逐字段校验最终结果是否落在
+  binary64 有限范围。若 float 路径出现非有限终值，再用 `fractions.Fraction` 按 binary64
+  操作数与常量做精确有理回放：区分「中间分组溢出但最终结果可表示」（恢复为有限 float，
+  不误拒）与「最终结果确实越界」（才记 violation）。正常量级数据与原递推的差异 ≤ 数个
+  ulp（< 6e-16），原有 14 个单测、53 项 HTTP 验收的 1e-12 口径全部不变。
+- `app/store.py`：`submit()` 在任何写入前用深拷贝构造「提交后 prospective 回合」，对提交后
+  所有可算步（最大连续后缀 `[suffix_start,T)`）复算；任一最终结果越界即抛
+  `ResultOutOfRangeError`（409 `result_out_of_range`），错误体带 `episode_id`、
+  `step_numbers` 与 JSON 安全的 `out_of_range_steps`（`value=null`+`value_text="inf"`）。
+  拒绝路径不再预先创建空回合、不计数写入、不触发快照；查询路径对残余越界也转成结构化 409
+  而非 `null`/500。查片响应的 `fragment` 增加本片自己的 `end`（区别于回合级 `end`）。
+- `app/static/app.js`：`r/V/δ/A/回报` 对 ≥1e12 或极小值改用指数格式（不再 `toFixed(6)`
+  打出数百位）；错误框结构化展示越界回合/步号/字段；提交成功后按 **episode id** 重载
+  （原误传起始步，start=0 时靠 falsy 兜底）；更正预填改用 `fragment.end`，更正中间片不会把
+  末段结束标记误挂到该片；被拒后不刷新详情，页面保持提交前片段/状态/数值。
+- 新增 `tests/test_huge_values.py`（16 个用例：kernel 数值、整段/拆片两种到达顺序、
+  截断大 tail、缺轨迹 pending、越界更正/补片拒绝且状态不变、精确回放区分中间/最终溢出、
+  快照重启、TestClient 严格 JSON）与 `scripts/acceptance_huge.py`（42 项真实 HTTP 检查）、
+  `scripts/ui_smoke_huge.js`（jsdom 驱动真实仪表盘三流程）；`docker-compose.yml` 增加
+  `acceptance-huge` profile。
+
+**本轮真跑结果**（Debian 12 / Python 3.11.2，venv 锁定依赖；uvicorn 127.0.0.1:8000，
+`PERSIST_PATH` 指向临时 JSON 快照，全新数据目录）：
+
+| 检查 | 结果 | 日志 |
+|---|---|---|
+| `python3 -m unittest discover -s tests`（系统 Python 与 venv 各一次） | **30/30 OK**（原 14 + 超大值回归 16） | `reports/unittest_all.log` |
+| `scripts/acceptance_huge.py` | **PASS=42 FAIL=0**；整段/拆片首步 δ/A/R 相对误差 ≤ ~3e-16；越界 409 含回合与步 0；退回后 revision/数值/优势逐值不变；缺片仍 pending `[[1,3)]` | `reports/acceptance_huge.log` |
+| `scripts/acceptance_api.py` | **PASS=53 FAIL=0**（原行为无回归） | `reports/acceptance_api_rerun.log` |
+| `scripts/seed_examples.py` | exit 0；A0 摘录与 4.3 完全一致（natural 0.341040409441→更正后 0.347779440677；truncated 0.199567484590→0.210591208526；gap 补片 0.4407482705） | `reports/seed_rerun.log` |
+| `scripts/ui_smoke_huge.js`（jsdom 24 + 真实后端） | **UI SMOKE PASS，js_errors: none**：表单提交 canonical 后表格显示 `9.0000e+307 / 1.8000e+307 / 1.1800e+308`；越界更正弹出含「回合/步号 0」的错误且详情仍为旧值；缺口头片显示待算横幅 `[1,3)` | `reports/ui_smoke_huge.txt` |
+| 真实 HTTP 重启（kill 进程后用同一 `state.json` 重启 uvicorn） | canonical 大值、被拒更正前的 revision=1 旧值、gap pending 状态全部恢复；重启后再次越界提交仍 409 且原子性保持 | 会话内手工验证 |
+
+沙箱仍无 docker 二进制/守护进程（同 4 节说明），未在本机执行 `docker compose up`；
+`docker-compose.yml` 已用 PyYAML 解析并核对 5 个服务/profile/卷/健康检查，`requirements.txt`
+锁定版本已在干净 venv 安装并通过全部测试，Dockerfile 基于 `python:3.11-slim-bookworm` 且
+未新增依赖（`decimal` 等均未使用，核心仍为 binary64 float 递推）。
+
 ---
 
 ## 5. 改动核对
 
 - 交付前在 `/workspace` 执行：`python3 -m compileall -q app scripts tests`（通过）、
-  `node --check app/static/app.js`（通过）、14 个单测、53 项验收、seed 演示、
-  torch 核对、jsdom 冒烟，全部通过；日志/JSON 留存于 `reports/`。
+  `node --check app/static/app.js` 与 `node --check scripts/ui_smoke_huge.js`（通过）、
+  30 个单测（原 14 + 超大值回归 16）、53 项原验收、42 项超大值验收、seed 演示、
+  jsdom 冒烟，全部通过；日志留存于 `reports/`（`unittest_all.log`、
+  `acceptance_api_rerun.log`、`acceptance_huge.log`、`seed_rerun.log`、
+  `ui_smoke_huge.txt`）。
+- 1e308 修复轮新增/改动：`app/gae.py`（overflow-safe 分组 + 越界检测）、
+  `app/store.py`（提交前 prospective 范围校验、`result_out_of_range` 409、
+  查询路径防御、`fragment.end`）、`app/static/app.js`（大数字格式、错误明细、
+  重载参数、更正预填）、`docker-compose.yml`（`acceptance-huge` profile）、
+  `tests/test_huge_values.py`、`scripts/acceptance_huge.py`、
+  `scripts/ui_smoke_huge.js`、本 README 4.7 节。
 - `git status` 显示本次交付为新增树（初始提交 `1f39a31` 为空平台归档，无文件）：
   `app/`、`scripts/`、`tests/`、`examples/`、`reports/`、`Dockerfile`、
   `Dockerfile.verify`、`docker-compose.yml`、`requirements.txt`、

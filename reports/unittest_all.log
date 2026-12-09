@@ -1,0 +1,37 @@
+test_advantage_and_return_can_be_the_overflowing_fields (test_huge_values.TestHugeGAEKernel.test_advantage_and_return_can_be_the_overflowing_fields) ... ok
+test_canonical_two_step_values (test_huge_values.TestHugeGAEKernel.test_canonical_two_step_values) ... ok
+test_genuine_overflow_is_reported_as_violation (test_huge_values.TestHugeGAEKernel.test_genuine_overflow_is_reported_as_violation) ... ok
+test_interface_limit_is_binary64_max (test_huge_values.TestHugeGAEKernel.test_interface_limit_is_binary64_max) ... ok
+test_reordered_kernel_matches_plain_float_recurrence_at_normal_scale (test_huge_values.TestHugeGAEKernel.test_reordered_kernel_matches_plain_float_recurrence_at_normal_scale) ... ok
+test_spurious_intermediate_overflow_is_recovered (test_huge_values.TestHugeGAEKernel.test_spurious_intermediate_overflow_is_recovered) ... ok
+test_truncated_huge_bootstrap_uses_tail_value (test_huge_values.TestHugeGAEKernel.test_truncated_huge_bootstrap_uses_tail_value) ... ok
+/workspace/.venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_http_overflow_rejection_preserves_visible_state (test_huge_values.TestHugeHTTP.test_http_overflow_rejection_preserves_visible_state) ... ok
+test_whole_and_split_http_values_and_strict_json (test_huge_values.TestHugeHTTP.test_whole_and_split_http_values_and_strict_json) ... ok
+test_rejected_write_does_not_survive_restart (test_huge_values.TestHugePersistenceRestart.test_rejected_write_does_not_survive_restart) ... ok
+test_missing_trajectory_still_pending_with_huge_values (test_huge_values.TestHugeStoreSubmission.test_missing_trajectory_still_pending_with_huge_values) ... ok
+test_overflowing_correction_rejected_and_state_kept (test_huge_values.TestHugeStoreSubmission.test_overflowing_correction_rejected_and_state_kept) ... ok
+test_overflowing_gap_fill_rejected_and_gap_remains (test_huge_values.TestHugeStoreSubmission.test_overflowing_gap_fill_rejected_and_gap_remains) ... ok
+test_split_head_first_then_tail (test_huge_values.TestHugeStoreSubmission.test_split_head_first_then_tail) ... ok
+test_split_tail_first_then_head (test_huge_values.TestHugeStoreSubmission.test_split_tail_first_then_head) ... ok
+test_whole_episode_canonical (test_huge_values.TestHugeStoreSubmission.test_whole_episode_canonical) ... ok
+test_app_end_to_end (test_store_gae.TestAPIRoutes.test_app_end_to_end) ... ok
+test_decay_constant (test_store_gae.TestGAEMath.test_decay_constant) ... ok
+test_empty (test_store_gae.TestGAEMath.test_empty) ... ok
+test_hand_computed_natural (test_store_gae.TestGAEMath.test_hand_computed_natural) ... ok
+test_rejects_non_finite (test_store_gae.TestGAEMath.test_rejects_non_finite) ... ok
+test_truncated_bootstrap_propagates (test_store_gae.TestGAEMath.test_truncated_bootstrap_propagates) ... ok
+test_beyond_end_rejected (test_store_gae.TestStoreFlow.test_beyond_end_rejected) ... ok
+test_out_of_order_pending_then_computed (test_store_gae.TestStoreFlow.test_out_of_order_pending_then_computed) ... ok
+test_overlap_rejected_and_state_kept (test_store_gae.TestStoreFlow.test_overlap_rejected_and_state_kept) ... ok
+test_put_explicit_correction_requires_original_range (test_store_gae.TestStoreFlow.test_put_explicit_correction_requires_original_range) ... ok
+test_same_range_correction_cascades (test_store_gae.TestStoreFlow.test_same_range_correction_cascades) ... ok
+test_snapshot_persistence_roundtrip (test_store_gae.TestStoreFlow.test_snapshot_persistence_roundtrip) ... ok
+test_truncated_uses_tail_value_and_correction_updates_bootstrap (test_store_gae.TestStoreFlow.test_truncated_uses_tail_value_and_correction_updates_bootstrap) ... ok
+test_unknown_episode_query_404 (test_store_gae.TestStoreFlow.test_unknown_episode_query_404) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 0.508s
+
+OK

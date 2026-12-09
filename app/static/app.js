@@ -28,12 +28,20 @@ function esc(s) {
 
 function f6(x) {
   if (x === null || x === undefined || Number.isNaN(x)) return "—";
-  return Number(x).toFixed(6);
+  const v = Number(x);
+  if (!Number.isFinite(v)) return String(v);
+  const abs = Math.abs(v);
+  // Near the binary64 ceiling (e.g. 1e308) toFixed would emit hundreds of
+  // digits; use exponential notation for very large / very small magnitudes.
+  if (abs !== 0 && (abs >= 1e12 || abs < 1e-6)) return v.toExponential(4);
+  return v.toFixed(6);
 }
 function f9(x) {
-  if (x === null || x === undefined || Number.isNaN(x)) return "待算";
+  if (x === null || x === undefined || Number.isNaN(x)) return "—";
   const v = Number(x);
-  if (Math.abs(v) >= 1e7 || (Math.abs(v) < 1e-9 && v !== 0)) return v.toExponential(3);
+  if (!Number.isFinite(v)) return "超出范围";
+  const abs = Math.abs(v);
+  if (abs !== 0 && (abs >= 1e7 || abs < 1e-9)) return v.toExponential(4);
   return v.toFixed(9);
 }
 
@@ -68,7 +76,19 @@ async function api(path, options = {}) {
 function errorText(err) {
   const d = err && err.body && err.body.detail;
   if (d && typeof d === "object") {
-    return `[${d.code || err.status}] ${d.message || JSON.stringify(d)}`;
+    let text = `[${d.code || err.status}] ${d.message || JSON.stringify(d)}`;
+    if (d.episode_id) text += `\n回合 episode_id：${d.episode_id}`;
+    if (Array.isArray(d.out_of_range_steps) && d.out_of_range_steps.length) {
+      const seen = new Set();
+      const parts = d.out_of_range_steps.map((v) => {
+        const key = `${v.index}:${v.field}`;
+        if (seen.has(key)) return null;
+        seen.add(key);
+        return `步号 ${v.index} · ${v.field} = ${v.value_text != null ? v.value_text : v.value}`;
+      }).filter(Boolean);
+      text += `\n超出有限数值范围的最终结果：\n  - ${parts.join("\n  - ")}`;
+    }
+    return text;
   }
   return `请求失败（HTTP ${err && err.status}）：${JSON.stringify(err && err.body || "")}`;
 }
@@ -422,7 +442,12 @@ function fillFormFromFragment(q) {
   $("f-episode").value = epId;
   $("f-start").value = start;
   $("f-steps").value = steps.map((s) => `${s.reward},${s.value}`).join("\n");
-  const end = q.end;
+  // Prefer THIS fragment's own end marker.  q.end is the episode-level terminal
+  // marker repeated on every slice; using it for a middle-fragment correction
+  // would wrongly re-attach the terminal marker to the corrected fragment.
+  const end = (q.fragment && Object.prototype.hasOwnProperty.call(q.fragment, "end"))
+    ? q.fragment.end
+    : q.end;
   if (!end) {
     document.querySelector('input[name="endkind"][value="none"]').checked = true;
     $("f-tail").disabled = true; $("f-tail").value = "";
@@ -500,12 +525,15 @@ async function onSubmitForm(ev) {
     state.currentEpisodeId = episodeId;
     state.currentStart = start;
     await loadStats();
-    await loadEpisodes(start);
+    // Reload the episode (by id) so the left fragment list/badges and the
+    // detail pane both reflect the accepted write; keep the submitted start
+    // selected via state.currentStart.
+    await loadEpisodes(episodeId);
     await selectFragment(start);
   } catch (e) {
     errBox.textContent = "上报被退回，原轨迹与结果保持不变：\n" + errorText(e);
     errBox.classList.remove("hidden");
-    flash("上报被退回（见右侧表单错误）", "err");
+    flash("上报被退回（见右侧表单错误，提交前的片段与数值仍在左侧/中间展示）", "err");
     await loadStats();
   } finally {
     btn.disabled = false;
